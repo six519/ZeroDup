@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.1.1)
 include(FindPackageHandleStandardArgs)
 include(SelectLibraryConfigurations)
 
-project(ZeroDup)
+project(Deduplikado)
 set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_SOURCE_DIR}")
 set(CMAKE_VERBOSE_MAKEFILE ON)
 set(CMAKE_BUILD_TYPE Debug)
@@ -23,4 +23,4 @@ link_libraries(
     ${ZLIB_LIBRARIES}
 )
 
-add_executable(zerodup ${SOURCES})
+add_executable(deduplikado ${SOURCES})
