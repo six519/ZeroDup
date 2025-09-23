@@ -18,7 +18,7 @@ typedef struct
 	UT_hash_handle hh;
 } FileInfo;
 
-int deleted_files_count = 0;
+int duplicate_files_count = 0;
 FileInfo *file_infos = NULL;
 
 void help()
@@ -36,6 +36,15 @@ void add_file_info(uLong checksum, long long file_size)
 	HASH_ADD(hh, file_infos, checksum, sizeof(uLong), file_info);
 }
 
+void delete_file(char full_path[])
+{
+	printf("Deleting file: %s\n", full_path);
+	if (remove(full_path) != EXIT_SUCCESS)
+	{
+		perror("remove");
+	}
+}
+
 void delete_file_or_add_file_info(char full_path[], uLong checksum, long long file_size)
 {
 	FileInfo *found;
@@ -43,13 +52,13 @@ void delete_file_or_add_file_info(char full_path[], uLong checksum, long long fi
 
 	if (found)
 	{
+		duplicate_files_count += 1; // increment counter
 		// delete file
+		delete_file(full_path);
+		return;
 	}
-	else
-	{
-		// add to lookup data
-		add_file_info(checksum, file_size);
-	}
+	// add to lookup data
+	add_file_info(checksum, file_size);
 }
 
 void cleanup_file_infos()
@@ -148,7 +157,7 @@ int main(int argc, char *argv[])
 
 	scan_files(argv[1]);
 
-	printf("Deleted duplicate file/s: %d\n", deleted_files_count);
+	printf("Duplicate file/s found: %d\n", duplicate_files_count);
 
 	// cleanup lookup data
 	cleanup_file_infos();
