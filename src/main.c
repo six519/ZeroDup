@@ -81,7 +81,6 @@ void scan_files(const char *path)
 			{
 				// check if existing in our lookup data
 				// delete if exists
-				printf("OK CHECKSUM!\n");
 			}
 		}
 	}
