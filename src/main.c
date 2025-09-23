@@ -6,6 +6,9 @@
 #include <unistd.h>
 
 #define APP_NAME "deduplikado"
+#define PATH_BUFFER 4096
+
+int deleted_files_count = 0;
 
 void help()
 {
@@ -14,7 +17,46 @@ void help()
 
 void scan_files(const char *path)
 {
+	DIR *dir = opendir(path);
+	struct dirent *dir_entry;
+	char full_path[PATH_BUFFER];
+	struct stat file_stat;
+	if (!dir)
+	{
+		// unable to open directory
+		perror("opendir");
+		return;
+	}
+
+	printf("Scanning: %s\n", path);
 	
+	while((dir_entry = readdir(dir)) != NULL)
+	{
+		if (strcmp(dir_entry->d_name, ".") == 0 || strcmp(dir_entry->d_name, "..") == 0)
+			// ignore .. or .
+			continue;
+
+		// generate full path
+		snprintf(full_path, sizeof(full_path), "%s/%s", path, dir_entry->d_name);
+
+		if (stat(full_path, &file_stat) == -1)
+		{
+			perror("stat");
+			continue;
+		}
+
+		if (S_ISDIR(file_stat.st_mode))
+		{
+			scan_files(full_path); //scan another directory
+		}
+		else if (S_ISREG(file_stat.st_mode))
+		{
+			// check crc32 checksum and filesize
+			// then add for reference later
+		}
+	}
+
+	closedir(dir);
 }
 
 int main(int argc, char *argv[])
@@ -22,11 +64,14 @@ int main(int argc, char *argv[])
 
 	if (argc <= 1)
 	{
+		// show usage if no parameter
 		help();
 		return EXIT_FAILURE;
 	}
 
 	scan_files(argv[1]);
+
+	printf("Deleted duplicate file/s: %d\n", deleted_files_count);
 
 	return EXIT_SUCCESS;
 }
