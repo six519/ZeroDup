@@ -139,6 +139,7 @@ int main(int argc, char *argv[])
 
 	printf("Deleted duplicate file/s: %d\n", deleted_files_count);
 
+	// cleanup lookup data
 	cleanup_file_infos();
 	return EXIT_SUCCESS;
 }
