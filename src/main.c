@@ -4,15 +4,39 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <zlib.h>
 
 #define APP_NAME "deduplikado"
 #define PATH_BUFFER 4096
+#define FILE_CHUNK 16384
 
 int deleted_files_count = 0;
 
 void help()
 {
 	printf("usage: %s [path]\n", APP_NAME);
+}
+
+uLong crc32_checksum(const char *filename)
+{
+	FILE *file_pointer = fopen(filename, "rb");
+	if (!file_pointer)
+	{
+		perror("fopen");
+		return EXIT_SUCCESS;
+	}
+
+	uLong crc = crc32(0L, Z_NULL, 0);
+	unsigned char file_buffer[FILE_CHUNK];
+	size_t bytes_read;
+
+	while ((bytes_read = fread(file_buffer, 1, FILE_CHUNK, file_pointer)) > 0)
+	{
+		crc = crc32(crc, file_buffer, bytes_read);
+	}
+
+	fclose(file_pointer);
+	return crc;
 }
 
 void scan_files(const char *path)
@@ -51,8 +75,14 @@ void scan_files(const char *path)
 		}
 		else if (S_ISREG(file_stat.st_mode))
 		{
-			// check crc32 checksum and filesize
-			// then add for reference later
+			// check crc32 checksum
+			uLong checksum = crc32_checksum(full_path);
+			if (checksum != EXIT_FAILURE)
+			{
+				// check if existing in our lookup data
+				// delete if exists
+				printf("OK CHECKSUM!\n");
+			}
 		}
 	}
 
