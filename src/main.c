@@ -26,7 +26,17 @@ void help()
 	printf("usage: %s [path]\n", APP_NAME);
 }
 
-void delete_file_or_add_file_info(uLong checksum, long long file_size)
+
+void add_file_info(uLong checksum, long long file_size)
+{
+	FileInfo *file_info;
+	file_info = malloc(sizeof(FileInfo));
+	file_info->checksum = checksum;
+	file_info->file_size = file_size;
+	HASH_ADD(hh, file_infos, checksum, sizeof(uLong), file_info);
+}
+
+void delete_file_or_add_file_info(char full_path[], uLong checksum, long long file_size)
 {
 	FileInfo *found;
 	HASH_FIND(hh, file_infos, &checksum, sizeof(uLong), found);
@@ -38,6 +48,7 @@ void delete_file_or_add_file_info(uLong checksum, long long file_size)
 	else
 	{
 		// add to lookup data
+		add_file_info(checksum, file_size);
 	}
 }
 
@@ -117,7 +128,7 @@ void scan_files(const char *path)
 			{
 				// check if existing in our lookup data
 				// delete if exists
-				delete_file_or_add_file_info(checksum, (long long)file_stat.st_size);
+				delete_file_or_add_file_info(full_path, checksum, (long long)file_stat.st_size);
 			}
 		}
 	}
