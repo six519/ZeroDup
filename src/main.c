@@ -5,16 +5,50 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <zlib.h>
+#include <uthash.h>
 
 #define APP_NAME "deduplikado"
 #define PATH_BUFFER 4096
 #define FILE_CHUNK 16384
 
+typedef struct
+{
+	uLong checksum;
+	long long file_size;
+	UT_hash_handle hh;
+} FileInfo;
+
 int deleted_files_count = 0;
+FileInfo *file_infos = NULL;
 
 void help()
 {
 	printf("usage: %s [path]\n", APP_NAME);
+}
+
+void delete_file_or_add_file_info(uLong checksum, long long file_size)
+{
+	FileInfo *found;
+	HASH_FIND(hh, file_infos, &checksum, sizeof(uLong), found);
+
+	if (found)
+	{
+		// delete file
+	}
+	else
+	{
+		// add to lookup data
+	}
+}
+
+void cleanup_file_infos()
+{
+	FileInfo *cur, *tmp;
+	HASH_ITER(hh, file_infos, cur, tmp)
+	{
+		HASH_DEL(file_infos, cur);
+		free(cur);
+	}
 }
 
 uLong crc32_checksum(const char *filename)
@@ -22,6 +56,7 @@ uLong crc32_checksum(const char *filename)
 	FILE *file_pointer = fopen(filename, "rb");
 	if (!file_pointer)
 	{
+		// can't open file
 		perror("fopen");
 		return EXIT_SUCCESS;
 	}
@@ -32,6 +67,7 @@ uLong crc32_checksum(const char *filename)
 
 	while ((bytes_read = fread(file_buffer, 1, FILE_CHUNK, file_pointer)) > 0)
 	{
+		// compute crc
 		crc = crc32(crc, file_buffer, bytes_read);
 	}
 
@@ -81,6 +117,7 @@ void scan_files(const char *path)
 			{
 				// check if existing in our lookup data
 				// delete if exists
+				delete_file_or_add_file_info(checksum, (long long)file_stat.st_size);
 			}
 		}
 	}
@@ -102,5 +139,6 @@ int main(int argc, char *argv[])
 
 	printf("Deleted duplicate file/s: %d\n", deleted_files_count);
 
+	cleanup_file_infos();
 	return EXIT_SUCCESS;
 }
